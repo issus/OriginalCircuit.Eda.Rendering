@@ -520,6 +520,22 @@ public sealed class SvgRenderContext : IRenderContext
     }
 
     /// <inheritdoc />
+    public void BeginGroup(string id)
+    {
+        var g = new XElement("g", new XAttribute("id", id));
+        _currentGroup.Add(g);
+        _groupStack.Push(_currentGroup);
+        _currentGroup = g;
+    }
+
+    /// <inheritdoc />
+    public void EndGroup()
+    {
+        if (_groupStack.Count > 0)
+            _currentGroup = _groupStack.Pop();
+    }
+
+    /// <inheritdoc />
     public void Translate(double dx, double dy)
     {
         AppendTransform($"translate({Fmt(dx)},{Fmt(dy)})");

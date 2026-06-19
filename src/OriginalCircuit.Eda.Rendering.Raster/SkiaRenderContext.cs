@@ -450,6 +450,12 @@ public sealed class SkiaRenderContext : IRenderContext, IDisposable
     }
 
     /// <inheritdoc />
+    public void BeginGroup(string id) => SaveState(); // raster has no addressable groups; just save state
+
+    /// <inheritdoc />
+    public void EndGroup() => RestoreState();
+
+    /// <inheritdoc />
     public void Translate(double dx, double dy)
     {
         _canvas.Translate((float)dx, (float)dy);
