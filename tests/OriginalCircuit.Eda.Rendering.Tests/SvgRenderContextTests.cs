@@ -435,7 +435,9 @@ public sealed class SvgRenderContextTests
         Assert.Equal("bold", text.Attribute("font-weight")!.Value);
         Assert.Equal("italic", text.Attribute("font-style")!.Value);
         Assert.Equal("middle", text.Attribute("text-anchor")!.Value);
-        Assert.Equal("central", text.Attribute("dominant-baseline")!.Value);
+        // Vertical alignment is applied via an explicit baseline y, not a dominant-baseline keyword
+        // (those differ across SVG renderers); the attribute stays "auto" to match the Skia backend.
+        Assert.Equal("auto", text.Attribute("dominant-baseline")!.Value);
     }
 
     [Fact]
@@ -459,16 +461,29 @@ public sealed class SvgRenderContextTests
     }
 
     [Theory]
-    [InlineData(TextVAlign.Top, "hanging")]
-    [InlineData(TextVAlign.Middle, "central")]
-    [InlineData(TextVAlign.Bottom, "text-after-edge")]
-    [InlineData(TextVAlign.Baseline, "auto")]
-    public void DrawText_VerticalAlignment_MapsCorrectly(TextVAlign align, string expected)
+    [InlineData(TextVAlign.Top)]
+    [InlineData(TextVAlign.Middle)]
+    [InlineData(TextVAlign.Bottom)]
+    [InlineData(TextVAlign.Baseline)]
+    public void DrawText_VerticalAlignment_ShiftsBaselineY(TextVAlign align)
     {
+        // The SVG backend keeps dominant-baseline="auto" and instead shifts the baseline y to match the
+        // Skia backend's metric-based vertical positioning (ascent ~0.8em, descent ~0.2em).
         var opts = new TextRenderOptions { VerticalAlignment = align };
         var doc = Render(ctx => ctx.DrawText("X", 50, 50, 12, ColorHelper.Black, opts));
         var text = doc.Descendants(Ns + "text").Single();
-        Assert.Equal(expected, text.Attribute("dominant-baseline")!.Value);
+
+        Assert.Equal("auto", text.Attribute("dominant-baseline")!.Value);
+
+        double expectedY = align switch
+        {
+            TextVAlign.Top => 50 + 0.8 * 12,
+            TextVAlign.Middle => 50 + (0.8 - 0.2) / 2 * 12,
+            TextVAlign.Bottom => 50 - 0.2 * 12,
+            _ => 50, // Baseline
+        };
+        var actualY = double.Parse(text.Attribute("y")!.Value, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(expectedY, actualY, 3);
     }
 
     // ── DrawImage ─────────────────────────────────────────────────────
