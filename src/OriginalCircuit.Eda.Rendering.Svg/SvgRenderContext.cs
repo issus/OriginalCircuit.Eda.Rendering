@@ -497,6 +497,36 @@ public sealed class SvgRenderContext : IRenderContext
     }
 
     /// <inheritdoc />
+    public void SetClipPath(IReadOnlyList<(double[] X, double[] Y)> contours)
+    {
+        if (contours == null || contours.Count == 0) return;
+
+        var sb = new StringBuilder();
+        foreach (var (xs, ys) in contours)
+        {
+            if (xs == null || ys == null || xs.Length < 3 || xs.Length != ys.Length) continue;
+            sb.Append('M').Append(Fmt(xs[0])).Append(' ').Append(Fmt(ys[0]));
+            for (int i = 1; i < xs.Length; i++)
+                sb.Append('L').Append(Fmt(xs[i])).Append(' ').Append(Fmt(ys[i]));
+            sb.Append('Z');
+        }
+        if (sb.Length == 0) return;
+
+        var clipId = $"clip{++_clipId}";
+        var defs = _root.Element("defs") ?? new XElement("defs");
+        if (defs.Parent == null) _root.AddFirst(defs);
+
+        // Default clip-rule is non-zero, so overlapping contours union (no even-odd cancellation).
+        var clipPath = new XElement("clipPath",
+            new XAttribute("id", clipId),
+            new XElement("path", new XAttribute("d", sb.ToString())));
+        defs.Add(clipPath);
+
+        // Apply to the current group/state; pair with SaveState/RestoreState to scope it.
+        _currentGroup.SetAttributeValue("clip-path", $"url(#{clipId})");
+    }
+
+    /// <inheritdoc />
     public void ResetClip()
     {
         if (_groupStack.Count > 0)

@@ -425,6 +425,25 @@ public sealed class SkiaRenderContext : IRenderContext, IDisposable
     }
 
     /// <inheritdoc />
+    public void SetClipPath(IReadOnlyList<(double[] X, double[] Y)> contours)
+    {
+        if (contours == null || contours.Count == 0) return;
+
+        using var path = new SKPath { FillType = SKPathFillType.Winding }; // non-zero: overlaps union
+        var any = false;
+        foreach (var (xs, ys) in contours)
+        {
+            if (xs == null || ys == null || xs.Length < 3 || xs.Length != ys.Length) continue;
+            path.MoveTo((float)xs[0], (float)ys[0]);
+            for (int i = 1; i < xs.Length; i++)
+                path.LineTo((float)xs[i], (float)ys[i]);
+            path.Close();
+            any = true;
+        }
+        if (any) _canvas.ClipPath(path, antialias: true);
+    }
+
+    /// <inheritdoc />
     public void ResetClip()
     {
         _canvas.RestoreToCount(_canvas.Save());
