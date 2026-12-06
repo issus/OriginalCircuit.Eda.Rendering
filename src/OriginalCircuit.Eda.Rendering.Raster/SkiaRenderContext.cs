@@ -30,14 +30,8 @@ public sealed class SkiaRenderContext : IRenderContext, IDisposable
 
     private static void ApplyLineStyle(SKPaint paint, LineStyle style)
     {
-        paint.PathEffect = style switch
-        {
-            LineStyle.Dash => SKPathEffect.CreateDash([8f, 4f], 0),
-            LineStyle.Dot => SKPathEffect.CreateDash([2f, 4f], 0),
-            LineStyle.DashDot => SKPathEffect.CreateDash([8f, 4f, 2f, 4f], 0),
-            LineStyle.DashDotDot => SKPathEffect.CreateDash([8f, 4f, 2f, 4f, 2f, 4f], 0),
-            _ => null
-        };
+        var pattern = LineDashPattern.Get(style, paint.StrokeWidth);
+        paint.PathEffect = pattern is null ? null : SKPathEffect.CreateDash(Array.ConvertAll(pattern, v => (float)v), 0);
     }
 
     private static SKFontStyle ToFontStyle(bool bold, bool italic)

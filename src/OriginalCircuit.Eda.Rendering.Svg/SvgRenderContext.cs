@@ -59,16 +59,10 @@ public sealed class SvgRenderContext : IRenderContext
             el.Add(new XAttribute(attrName, ToOpacity(argb)));
     }
 
-    private static string? GetDashArray(LineStyle style)
+    private static string? GetDashArray(LineStyle style, double width)
     {
-        return style switch
-        {
-            LineStyle.Dash => "8,4",
-            LineStyle.Dot => "2,4",
-            LineStyle.DashDot => "8,4,2,4",
-            LineStyle.DashDotDot => "8,4,2,4,2,4",
-            _ => null
-        };
+        var pattern = LineDashPattern.Get(style, width);
+        return pattern is null ? null : string.Join(",", pattern.Select(Fmt));
     }
 
     private void Append(XElement el) => _currentGroup.Add(el);
@@ -99,7 +93,7 @@ public sealed class SvgRenderContext : IRenderContext
             new XAttribute("stroke-width", Fmt(width)),
             new XAttribute("stroke-linecap", "round"));
         AddOpacity(el, color);
-        var dash = GetDashArray(style);
+        var dash = GetDashArray(style, width);
         if (dash != null) el.Add(new XAttribute("stroke-dasharray", dash));
         Append(el);
     }
@@ -296,7 +290,7 @@ public sealed class SvgRenderContext : IRenderContext
             new XAttribute("stroke-linejoin", "round"),
             new XAttribute("fill", "none"));
         AddOpacity(el, color);
-        var dash = GetDashArray(style);
+        var dash = GetDashArray(style, width);
         if (dash != null) el.Add(new XAttribute("stroke-dasharray", dash));
         Append(el);
     }

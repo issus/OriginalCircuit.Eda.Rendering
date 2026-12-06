@@ -97,6 +97,27 @@ public sealed class SvgRenderContextTests
     }
 
     [Fact]
+    public void DrawLine_WideDashStyle_ScalesDashArrayWithWidth()
+    {
+        // A round-capped 10 px stroke would close a 4 px gap; the pattern grows with the stroke.
+        var doc = Render(ctx => ctx.DrawLine(0, 0, 100, 0, ColorHelper.Black, 10, LineStyle.Dash));
+        var line = doc.Descendants(Ns + "line").Single();
+        Assert.Equal("80,40", line.Attribute("stroke-dasharray")!.Value);
+    }
+
+    [Theory]
+    [InlineData(0.5, 2.0)]
+    [InlineData(1.0, 2.0)]
+    [InlineData(3.0, 6.0)]
+    public void LineDashPattern_Dot_GrowsOnlyPastOnePixel(double width, double dot)
+    {
+        var pattern = LineDashPattern.Get(LineStyle.Dot, width)!;
+        Assert.Equal(dot, pattern[0], 6);
+        Assert.Equal(dot * 2, pattern[1], 6);
+        Assert.Null(LineDashPattern.Get(LineStyle.Solid, width));
+    }
+
+    [Fact]
     public void DrawLine_DotStyle_HasDashArray()
     {
         var doc = Render(ctx => ctx.DrawLine(0, 0, 10, 10, ColorHelper.Black, 1, LineStyle.Dot));
